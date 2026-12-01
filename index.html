@@ -874,30 +874,30 @@
                                 <span class="fund-badge-subnav-cat">64+ Şirket</span>
                             </button>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <div class="fund-subnav-actions">
                             <!-- Fund Layout Switcher (Klasik vs Bento Grid) -->
                             <div class="fund-layout-segmented-switch" id="fundLayoutSegmentedSwitch">
                                 <button type="button" class="fund-layout-seg-btn" id="btnFundLayoutClassic" onclick="selectFundLayout('fund-layout-classic')" title="Klasik Fon Görünümü">
                                     <i class="fa-solid fa-table-cells-large"></i>
                                     <span>Klasik</span>
                                 </button>
-                                <button type="button" class="fund-layout-seg-btn active" id="btnFundLayoutBento" onclick="selectFundLayout('fund-layout-bento')" title="Bento Grid & Modüler FinTech Görünümü">
+                                <button type="button" class="fund-layout-seg-btn active" id="btnFundLayoutBento" onclick="selectFundLayout('fund-layout-bento')" title="Modüler Analiz Görünümü">
                                     <i class="fa-solid fa-cubes-stacked"></i>
-                                    <span>Bento Grid</span>
+                                    <span>Modüler</span>
                                 </button>
                             </div>
 
-                            <button type="button" class="btn-slide-export-pill" style="background: linear-gradient(135deg, rgba(225, 48, 108, 0.2) 0%, rgba(131, 58, 180, 0.2) 100%); border-color: rgba(225, 48, 108, 0.45); color: #FB7185;" onclick="openFundStoryCard(appState.activeFundCode)" title="Aktif fonun getiri karnesini ve portföy dağılımını neon OLED story kartı olarak indir veya paylaş">
-                                <i class="fa-brands fa-instagram"></i>
+                            <button type="button" class="btn-slide-export-pill" onclick="openFundStoryCard(appState.activeFundCode)" title="Aktif fonun getiri karnesini paylaşılabilir kart olarak hazırla">
+                                <i class="fa-solid fa-id-card"></i>
                                 <span>Fon Karnesi</span>
-                                <span class="slide-export-badge" style="background: linear-gradient(135deg, #E1306C, #833AB4); color: #FFF;">STORY</span>
+                                <span class="slide-export-badge">KART</span>
                             </button>
-                            <button type="button" class="btn-slide-export-pill" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%); border-color: rgba(56, 189, 248, 0.4); color: #38BDF8;" onclick="openFundScanPeriodModal()" title="Taramayı başlatmadan önce dönemi (günlük, haftalık, aylık, yıllık veya özel tarih) seçin ve slayt sunumunu hazırlayın">
-                                <i class="fa-solid fa-satellite-dish"></i>
-                                <span>Canlı Analiz</span>
-                                <span class="slide-export-badge" style="background: #38BDF8; color: #020617;">CANLI</span>
+                            <button type="button" class="btn-slide-export-pill primary-accent" onclick="openFundScanPeriodModal()" title="Dönem seçerek canlı piyasa taraması ve slayt sunumu başlat">
+                                <i class="fa-solid fa-radar"></i>
+                                <span>Piyasa Tarama</span>
+                                <span class="slide-export-badge">CANLI</span>
                             </button>
-                            <button type="button" class="btn-slide-export-pill" onclick="openFundSlideReportModal()" title="Günün TEFAS verilerini PowerPoint (.pptx) ve canlı slayt sunumu olarak dışarı aktar">
+                            <button type="button" class="btn-slide-export-pill" onclick="openFundSlideReportModal()" title="Günün TEFAS verilerini PowerPoint (.pptx) ve slayt sunumu olarak dışa aktar">
                                 <i class="fa-solid fa-file-powerpoint"></i>
                                 <span>Slayt</span>
                                 <span class="slide-export-badge">PPTX</span>
@@ -907,18 +907,17 @@
 
                     <!-- SUBVIEW 2-A: TEKİL FON ANALİZİ (MEVCUT) -->
                     <div id="fundViewSingleArea">
-                        <!-- Futuristic Cyber HUD Telemetry Strip (Active in Bento Mode) -->
+                        <!-- Institutional TEFAS Data Status Strip -->
                         <div class="fund-bento-hud-strip">
                             <div class="hud-strip-left">
                                 <span class="hud-pulse-ring"></span>
-                                <span class="hud-status-badge"><i class="fa-solid fa-satellite-dish"></i> TEFAS QUANTUM HUD v2.5</span>
-                                <span class="hud-divider">//</span>
-                                <span class="hud-node-label"><i class="fa-solid fa-network-wired"></i> CANLI FON TERMINALİ</span>
+                                <span class="hud-status-badge"><i class="fa-solid fa-building-columns"></i> TEFAS VERİ TERMİNALİ</span>
+                                <span class="hud-divider">/</span>
+                                <span class="hud-node-label">Takasbank &amp; SPK Resmi Kayıtları</span>
                             </div>
                             <div class="hud-strip-right">
-                                <span class="hud-chip"><i class="fa-solid fa-microchip"></i> LATENCY: 28ms</span>
-                                <span class="hud-chip"><i class="fa-solid fa-shield-halved"></i> 2.021 TEFAS FONU</span>
-                                <span class="hud-chip-highlight"><i class="fa-solid fa-bolt"></i> GERÇEK ZAMANLI</span>
+                                <span class="hud-chip"><i class="fa-solid fa-layer-group"></i> Yatırım Fonları (YAT)</span>
+                                <span class="hud-chip-highlight"><i class="fa-solid fa-circle-check"></i> Canlı Akış &amp; Dağılım</span>
                             </div>
                         </div>
 
@@ -926,8 +925,8 @@
                         <div class="fund-search-card ultra-glass-card">
                         <div class="fund-search-header">
                             <div class="fund-search-title">
-                                <i class="fa-solid fa-magnifying-glass-chart" style="color: #38BDF8;"></i>
-                                <span>TEFAS Fon Sorgulama & Analiz</span>
+                                <i class="fa-solid fa-magnifying-glass-chart" style="color: var(--accent-primary);"></i>
+                                <span>TEFAS Fon Sorgulama &amp; Analiz</span>
                             </div>
                             <span class="fund-badge-tefas"><i class="fa-solid fa-bolt"></i> Canlı TEFAS Verisi</span>
                         </div>
@@ -988,7 +987,7 @@
                                     <div class="fund-meta-badges">
                                         <span class="fund-meta-pill" id="fundHeroKind"><i class="fa-solid fa-tag"></i> Yatırım Fonu</span>
                                         <span class="fund-meta-pill live" id="fundHeroDate"><i class="fa-solid fa-calendar"></i> 17.09.2026</span>
-                                        <span class="fund-meta-pill"><i class="fa-solid fa-shield-halved" style="color: #38BDF8;"></i> TEFAS Canlı</span>
+                                        <span class="fund-meta-pill"><i class="fa-solid fa-shield-halved" style="color: var(--accent-primary);"></i> TEFAS Resmi</span>
                                     </div>
                                 </div>
                             </div>
@@ -1003,12 +1002,12 @@
                                         <i class="fa-solid fa-calendar-days"></i> Özel Tarih
                                     </button>
                                 </div>
-                                <button type="button" class="btn-quick-story-fund" onclick="openFundStoryCard(appState.activeFundCode)" title="Fon Karnesini Instagram / Story neon kartı olarak indir ve paylaş">
-                                    <i class="fa-brands fa-instagram"></i>
+                                <button type="button" class="btn-quick-story-fund" onclick="openFundStoryCard(appState.activeFundCode)" title="Fon Karnesini paylaşılabilir kart olarak indir ve paylaş">
+                                    <i class="fa-solid fa-id-card"></i>
                                     <span>Fon Karnesi</span>
                                 </button>
                                 <button class="btn-quick-add-fund" onclick="prefillAddModalWithFund()" title="İsterseniz bu fonu portföyünüze ekleyin">
-                                    <i class="fa-solid fa-cart-plus"></i>
+                                    <i class="fa-solid fa-plus"></i>
                                     <span>Portföye Ekle</span>
                                 </button>
                             </div>

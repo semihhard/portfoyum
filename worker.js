@@ -421,8 +421,8 @@ export default {
             donemGetiri6a: calismaTipi === 2 ? "1" : "0",
             donemGetiri1y: calismaTipi === 2 ? "1" : "0",
             donemGetiriyb: calismaTipi === 2 ? "1" : "0",
-            donemGetiri3y: "0",
-            donemGetiri5y: "0",
+            donemGetiri3y: calismaTipi === 2 ? "1" : "0",
+            donemGetiri5y: calismaTipi === 2 ? "1" : "0",
             basTarih: st || null,
             bitTarih: en || null,
             calismaTipi,
@@ -454,10 +454,15 @@ export default {
             fetchTefasReturns('YAT', 1, dStart, dEnd)
           ]);
 
+          const isBefasTitle = item => {
+            const title = (item.fonUnvan || '').toLocaleUpperCase('tr-TR');
+            return title.includes('EMEKLİLİK') || title.includes('BEFAS') || title.includes('OKS ') || title.includes('OTOMATİK KATILIM');
+          };
+
           const map = {};
           function mergeStd(list) {
             for (const item of list) {
-              if (!item.fonKodu) continue;
+              if (!item.fonKodu || isBefasTitle(item)) continue;
               const code = item.fonKodu.toUpperCase().trim();
               if (!map[code]) map[code] = {};
               if (typeof item.getiri1a === 'number') map[code].m1 = Number(item.getiri1a.toFixed(2));
@@ -465,11 +470,13 @@ export default {
               if (typeof item.getiri6a === 'number') map[code].m6 = Number(item.getiri6a.toFixed(2));
               if (typeof item.getiri1y === 'number') map[code].y1 = Number(item.getiri1y.toFixed(2));
               if (typeof item.getiriyb === 'number') map[code].ytd = Number(item.getiriyb.toFixed(2));
+              if (typeof item.getiri3y === 'number') map[code].y3 = Number(item.getiri3y.toFixed(2));
+              if (typeof item.getiri5y === 'number') map[code].y5 = Number(item.getiri5y.toFixed(2));
             }
           }
           function mergeWeek(list) {
             for (const item of list) {
-              if (!item.fonKodu) continue;
+              if (!item.fonKodu || isBefasTitle(item)) continue;
               const code = item.fonKodu.toUpperCase().trim();
               if (!map[code]) map[code] = {};
               if (typeof item.getiriOrani === 'number') map[code].w1 = Number(item.getiriOrani.toFixed(2));
@@ -477,9 +484,7 @@ export default {
           }
 
           mergeStd(yatStd);
-          mergeStd(emkStd);
           mergeWeek(yatWeek);
-          mergeWeek(emkWeek);
 
           const payload = {
             ok: true,
@@ -592,8 +597,8 @@ export default {
           let latestDate = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
 
           if (period === '1d') {
-            // Daily single window (6 days back to today) - TEFAS Only (No BEFAS/EMK)
-            const startDt = new Date(now.getTime() - (6 * 86400000));
+            // Daily single window (10 days back to today for holiday resilience) - TEFAS Only (No BEFAS/EMK)
+            const startDt = new Date(now.getTime() - (10 * 86400000));
             const list = await fetchRange('YAT', dStr(startDt), dStr(now));
             if (list.length > 0) {
               const byFund = {};
@@ -655,8 +660,8 @@ export default {
               startDt = parseDateInput(reqStart, new Date(now.getTime() - (30 * 86400000)));
             }
 
-            const s1Start = new Date(startDt.getTime() - (3 * 86400000));
-            const s2Start = new Date(endDt.getTime() - (3 * 86400000));
+            const s1Start = new Date(startDt.getTime() - (7 * 86400000));
+            const s2Start = new Date(endDt.getTime() - (7 * 86400000));
 
             const [s1List, s2List] = await Promise.all([
               fetchRange('YAT', dStr(s1Start), dStr(startDt)),
@@ -719,7 +724,16 @@ export default {
               return n.includes('EMEKLİLİK') || n.includes('BEFAS') || n.includes('EYF') || n.includes('OKS ') || n.includes('OTOMATİK KATILIM');
             };
             diffs = diffs.filter(d => !isBefas(d));
-            const valid = diffs.filter(d => d.price > 0 && d.aum > 0);
+            const dates = diffs.map(d => d.date).filter(Boolean).sort().reverse();
+            if (dates[0]) latestDate = dates[0];
+
+            // Exclude stale/delisted funds whose latest observation is >7 days behind market latestDate
+            const latestMs = latestDate ? new Date(latestDate).getTime() : 0;
+            const freshDiffs = latestMs
+              ? diffs.filter(d => !d.date || (latestMs - new Date(d.date).getTime()) <= 7 * 86400000)
+              : diffs;
+
+            const valid = freshDiffs.filter(d => d.price > 0 && d.aum > 0);
 
             const topInvestorInflow = [...valid].filter(d => d.deltaInvestors > 0).sort((a,b) => b.deltaInvestors - a.deltaInvestors).slice(0, limit);
             const topInvestorOutflow = [...valid].filter(d => d.deltaInvestors < 0).sort((a,b) => a.deltaInvestors - b.deltaInvestors).slice(0, limit);
@@ -728,16 +742,13 @@ export default {
             const topGainers = [...valid].filter(d => (d.aum || 0) > 1000000 && typeof d.change === 'number' && d.change > 0).sort((a,b) => (b.change || 0) - (a.change || 0)).slice(0, limit);
             const topLosers = [...valid].filter(d => (d.aum || 0) > 1000000 && typeof d.change === 'number' && d.change < 0).sort((a,b) => (a.change || 0) - (b.change || 0)).slice(0, limit);
 
-            const dates = diffs.map(d => d.date).filter(Boolean).sort().reverse();
-            if (dates[0]) latestDate = dates[0];
-
             const payload = {
               ok: true,
               period,
               startDate: reqStart || undefined,
               endDate: reqEnd || undefined,
               date: latestDate,
-              totalAnalyzed: diffs.length,
+              totalAnalyzed: freshDiffs.length,
               categories: {
                 topInvestorInflow,
                 topInvestorOutflow,
@@ -746,7 +757,7 @@ export default {
                 topGainers,
                 topLosers
               },
-              allFunds: wantsAll ? diffs : undefined
+              allFunds: wantsAll ? freshDiffs : undefined
             };
 
             memoryLeadersMap[cacheKey] = payload;
@@ -772,8 +783,8 @@ export default {
           }
         } catch(e) {
           console.warn("Worker leaders calculation error:", e);
-          if (memoryLeadersCache) {
-            return new Response(JSON.stringify({ ...memoryLeadersCache, isStale: true }), {
+          if (memoryLeadersMap[cacheKey]) {
+            return new Response(JSON.stringify({ ...memoryLeadersMap[cacheKey], isStale: true }), {
               headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }
             });
           }
@@ -788,7 +799,7 @@ export default {
       }
 
       if (fonCode) {
-        const days = Math.min(365, Math.max(5, parseInt(url.searchParams.get("days") || "30", 10)));
+        const days = Math.min(730, Math.max(5, parseInt(url.searchParams.get("days") || "30", 10)));
         const kind = (url.searchParams.get("kind") || "YAT").trim().toUpperCase();
         const isAlloc = url.searchParams.get("alloc") === "1" || url.searchParams.get("dagilim") === "1" || url.searchParams.get("dist") === "1";
         const TEFAS_URL = isAlloc ? "https://www.tefas.gov.tr/api/funds/dagilimSiraliGetirT" : "https://www.tefas.gov.tr/api/funds/fonGnlBlgSiraliGetir";
@@ -808,7 +819,7 @@ export default {
           }
           chunks.push({ start: currentStart, end: currentEnd });
           currentEnd = new Date(currentStart.getTime() - 86400000);
-          if (chunks.length >= 14) break;
+          if (chunks.length >= 27) break;
         }
 
         async function fetchChunk(st, en, fonKind = kind) {
@@ -858,9 +869,9 @@ export default {
           if (chunkData && chunkData.length > 0) merged.push(...chunkData);
         }
 
-        // Auto-retry with EMK if YAT returned empty (pension / emeklilik funds)
+        // Auto-retry with EMK if YAT returned empty (pension / emeklilik funds), staying under 50 subrequests
         if (merged.length === 0 && kind === "YAT") {
-          const emkResults = await Promise.all(chunks.map(c => fetchChunk(c.start, c.end, "EMK")));
+          const emkResults = await Promise.all(chunks.slice(0, 14).map(c => fetchChunk(c.start, c.end, "EMK")));
           for (const chunkData of emkResults) {
             if (chunkData && chunkData.length > 0) {
               merged.push(...chunkData);

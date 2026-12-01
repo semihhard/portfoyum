@@ -1472,7 +1472,7 @@ async function fetchTefasFundData(fundCode, days = 30) {
         return fundHistoryDataCache[cacheKey];
     }
 
-    // Check localStorage cache (< 30 mins)
+    // Check localStorage cache (< 30 mins and latest entry within 21 days)
     const localKey = `tefas_cache_${cacheKey}`;
     try {
         const cachedStr = localStorage.getItem(localKey);
@@ -1480,7 +1480,8 @@ async function fetchTefasFundData(fundCode, days = 30) {
             const cachedObj = JSON.parse(cachedStr);
             if (cachedObj.timestamp && (Date.now() - cachedObj.timestamp) < 1800000 && Array.isArray(cachedObj.data) && cachedObj.data.length > 0) {
                 const lastEntry = cachedObj.data[cachedObj.data.length - 1];
-                if (!lastEntry?.tarih || lastEntry.tarih >= "2026-09-15") {
+                const lastMs = lastEntry?.tarih ? new Date(lastEntry.tarih).getTime() : 0;
+                if (!lastMs || (Date.now() - lastMs) <= 21 * 86400000) {
                     fundHistoryDataCache[cacheKey] = cachedObj.data;
                     return cachedObj.data;
                 }
@@ -1587,14 +1588,17 @@ async function fetchTefasFundData(fundCode, days = 30) {
         : [];
     const fundMatch = universe.find(f => (f.code || f.symbol || '').toUpperCase() === fCode);
     if (fundMatch && fundMatch.price > 0) {
+        const p = parseFloat(fundMatch.price) || 0;
+        const aumVal = parseFloat(fundMatch.aum) || 0;
+        const estShares = (p > 0 && aumVal > 0) ? (aumVal / p) : 0;
         return [{
             fonKodu: fCode,
             fonUnvan: fundMatch.name || `${fCode} YATIRIM FONU`,
             tarih: fundMatch.date || new Date().toISOString().split('T')[0],
-            fiyat: parseFloat(fundMatch.price) || 0,
-            tedPaySayisi: parseFloat(fundMatch.deltaShares) || 0,
+            fiyat: p,
+            tedPaySayisi: estShares,
             kisiSayisi: parseInt(fundMatch.investors) || 0,
-            portfoyBuyukluk: parseFloat(fundMatch.aum) || 0,
+            portfoyBuyukluk: aumVal,
             borsaBultenFiyat: null
         }];
     }
@@ -4144,15 +4148,15 @@ async function renderFundFourMonthsAnalysis(fundCode, currentPeriodData = null) 
     const fCode = (fundCode || (typeof appState !== 'undefined' ? appState.activeFundCode : "") || "TI1").toUpperCase().trim();
 
     let rawData = null;
-    // 1. If currentPeriodData has at least 80 days, reuse it immediately
-    if (currentPeriodData && Array.isArray(currentPeriodData) && currentPeriodData.length >= 80) {
+    // 1. If currentPeriodData has at least 95 days (~4+ months), reuse it immediately
+    if (currentPeriodData && Array.isArray(currentPeriodData) && currentPeriodData.length >= 95) {
         rawData = currentPeriodData;
     } else {
-        // 2. Otherwise fetch 120 days (~4 months) from TEFAS/cache
+        // 2. Otherwise fetch 135 days (~4.5 months) from TEFAS/cache
         try {
-            rawData = await fetchTefasFundData(fCode, 120);
+            rawData = await fetchTefasFundData(fCode, 135);
         } catch (e) {
-            console.warn("Could not fetch 120-day fund data for four-month analysis:", e);
+            console.warn("Could not fetch 135-day fund data for four-month analysis:", e);
         }
     }
 
@@ -4209,18 +4213,20 @@ async function renderFundFourMonthsAnalysis(fundCode, currentPeriodData = null) 
         "09": "Eylül", "10": "Ekim", "11": "Kasım", "12": "Aralık"
     };
 
-    const analysis = last4YMs.map((ym) => {
+    const analysis = last4YMs.map((ym, idx) => {
         const days = monthGroups[ym];
         const firstDay = days[0];
         const lastDay = days[days.length - 1];
+        const prevYmIdx = allYMs.indexOf(ym) - 1;
+        const prevMonthLastDay = prevYmIdx >= 0 ? monthGroups[allYMs[prevYmIdx]][monthGroups[allYMs[prevYmIdx]].length - 1] : null;
 
         const [year, month] = ym.split("-");
         const monthLabel = monthNamesTR[month] || ym;
 
-        // Investor count
+        // Investor count (compare against previous month close when available)
         const lastInv = parseInt(lastDay.kisiSayisi, 10) || 0;
-        const firstInv = parseInt(firstDay.kisiSayisi, 10) || lastInv;
-        const invDiff = lastInv - firstInv;
+        const baseInv = prevMonthLastDay ? (parseInt(prevMonthLastDay.kisiSayisi, 10) || 0) : (parseInt(firstDay.kisiSayisi, 10) || lastInv);
+        const invDiff = lastInv - baseInv;
 
         // Cash flow
         let monthFlow = 0;
@@ -4233,9 +4239,10 @@ async function renderFundFourMonthsAnalysis(fundCode, currentPeriodData = null) 
         const endShares = parseFloat(lastDay.tedPaySayisi) || 0;
         const endAUM = parseFloat(lastDay.portfoyBuyukluk) || (endPrice * endShares);
 
-        const startPrice = parseFloat(firstDay.fiyat) || endPrice;
-        const startShares = parseFloat(firstDay.tedPaySayisi) || endShares;
-        const startAUM = parseFloat(firstDay.portfoyBuyukluk) || (startPrice * startShares);
+        const baseDay = prevMonthLastDay || firstDay;
+        const startPrice = parseFloat(baseDay.fiyat) || endPrice;
+        const startShares = parseFloat(baseDay.tedPaySayisi) || endShares;
+        const startAUM = parseFloat(baseDay.portfoyBuyukluk) || (startPrice * startShares);
         const aumDiffPct = startAUM > 0 ? ((endAUM - startAUM) / startAUM) * 100 : 0;
 
         return {
@@ -5195,22 +5202,22 @@ async function loadTefasReturnsDb(forceRefresh = false) {
     if (!forceRefresh && tefasReturnsDbCache && typeof tefasReturnsDbCache === 'object' && Object.keys(tefasReturnsDbCache).length > 100) {
         return tefasReturnsDbCache;
     }
-    // 1. Try local official dataset (instant, 0 CORS, offline ready) if not forceRefresh
+
+    const retCacheKey = "tefas_returns_live_cache_v1";
     if (!forceRefresh) {
         try {
-            const res = await fetch("tefas_returns.json?v=" + Date.now());
-            if (res.ok) {
-                const json = await res.json();
-                if (json && json.returns && Object.keys(json.returns).length > 50) {
-                    tefasReturnsDbCache = json.returns;
+            const cachedStr = localStorage.getItem(retCacheKey);
+            if (cachedStr) {
+                const cached = JSON.parse(cachedStr);
+                if (cached?.timestamp && (Date.now() - cached.timestamp) < 1800000 && cached.returns && Object.keys(cached.returns).length > 100) {
+                    tefasReturnsDbCache = cached.returns;
                     return tefasReturnsDbCache;
                 }
             }
-        } catch (e) {
-            console.warn("Local tefas_returns.json fetch failed, trying worker:", e);
-        }
+        } catch (e) {}
     }
-    // 2. Try Cloudflare Worker proxy (?returns=1)
+
+    // 1. Try Live Cloudflare Worker proxy (?returns=1) FIRST for up-to-date official returns
     try {
         const workerUrl = `${IS_YATIRIM_WORKER_URL}?returns=1&_t=${Date.now()}`;
         const controller = new AbortController();
@@ -5219,14 +5226,32 @@ async function loadTefasReturnsDb(forceRefresh = false) {
         clearTimeout(timeoutId);
         if (res.ok) {
             const json = await res.json();
+            if (json && json.ok && json.returns && Object.keys(json.returns).length > 50) {
+                tefasReturnsDbCache = json.returns;
+                try {
+                    localStorage.setItem(retCacheKey, JSON.stringify({ timestamp: Date.now(), date: json.date, returns: json.returns }));
+                } catch (e) {}
+                return tefasReturnsDbCache;
+            }
+        }
+    } catch (e) {
+        console.warn("Live Worker returns fetch failed, trying offline snapshot fallback:", e);
+    }
+
+    // 2. Fallback: local snapshot dataset (offline / worker error resilience)
+    try {
+        const res = await fetch("tefas_returns.json?v=" + Date.now());
+        if (res.ok) {
+            const json = await res.json();
             if (json && json.returns && Object.keys(json.returns).length > 50) {
                 tefasReturnsDbCache = json.returns;
                 return tefasReturnsDbCache;
             }
         }
     } catch (e) {
-        console.warn("Worker returns fetch failed:", e);
+        console.warn("Local tefas_returns.json fallback failed:", e);
     }
+
     return tefasReturnsDbCache || null;
 }
 
@@ -5477,21 +5502,25 @@ function calculateCategoryMetrics(fundsList) {
         }
     });
 
-    // Finalize category aggregates and calibrate with TEFAS official scale
+    // Finalize category aggregates (use true live totals when full TEFAS universe is loaded)
+    const hasFullLiveUniverse = fundsList.length >= 500;
     Object.keys(categoryStats).forEach(k => {
         const cat = categoryStats[k];
         cat.sampleFundCount = cat.funds.length;
-        cat.displayFundCount = Math.max(cat.officialFundCount, cat.sampleFundCount);
+        cat.displayFundCount = hasFullLiveUniverse
+            ? cat.sampleFundCount
+            : Math.max(cat.officialFundCount, cat.sampleFundCount);
 
-        // Calibrated AUM reflects real TEFAS total market size
-        cat.displayAUM = Math.max(cat.baseAUM, cat.calculatedAUM);
+        cat.displayAUM = hasFullLiveUniverse
+            ? cat.calculatedAUM
+            : Math.max(cat.baseAUM, cat.calculatedAUM);
 
         // Average daily return
         if (cat.funds.length > 0) {
             const sumRet = cat.funds.reduce((acc, f) => acc + (f.change || 0), 0);
             cat.avgReturn = parseFloat((sumRet / cat.funds.length).toFixed(2));
         } else {
-            cat.avgReturn = 0.85;
+            cat.avgReturn = 0;
         }
 
         totalMarketFunds += cat.displayFundCount;
@@ -16024,29 +16053,27 @@ async function fetchTefasAllFundsForScan(forceRefresh = false, period = '1d', st
         }
     }
 
-    // 2. Try local official dataset (instant, 0 CORS, no rate limit) if not forceRefresh
+    // 2. Check fresh localStorage universe cache (< 15 mins) if not forceRefresh
+    const liveUniverseKey = "tefas_universe_live_cache_v1";
     if (!forceRefresh) {
         try {
-            const res = await fetch("tefas_all_funds.json?v=" + Date.now());
-            if (res.ok) {
-                const json = await res.json();
-                if (json && Array.isArray(json.funds) && json.funds.length > 100) {
-                    const clean = json.funds.filter(f => !isBefasFund(f));
+            const cachedStr = localStorage.getItem(liveUniverseKey);
+            if (cachedStr) {
+                const cached = JSON.parse(cachedStr);
+                if (cached?.timestamp && (Date.now() - cached.timestamp) < 900000 && Array.isArray(cached.allFunds) && cached.allFunds.length > 500) {
+                    const clean = cached.allFunds.filter(f => !isBefasFund(f));
                     liveScannerAllFundsCache = clean;
-                    triggerBackgroundFundUniverseSync();
                     return clean;
                 }
             }
-        } catch (e) {
-            console.warn("Local tefas_all_funds.json fetch failed, trying worker:", e);
-        }
+        } catch (e) {}
     }
 
-    // 3. Try Cloudflare Worker proxy (?leaders=1&all=1)
+    // 3. Try Live Cloudflare Worker proxy (?leaders=1&all=1) FIRST
     try {
         const workerUrl = `${IS_YATIRIM_WORKER_URL}?leaders=1&all=1&limit=50&_t=${Date.now()}`;
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 9000);
+        const timeoutId = setTimeout(() => controller.abort(), 11000);
         const res = await fetch(workerUrl, { signal: controller.signal });
         clearTimeout(timeoutId);
         if (res.ok) {
@@ -16054,11 +16081,29 @@ async function fetchTefasAllFundsForScan(forceRefresh = false, period = '1d', st
             if (json && Array.isArray(json.allFunds) && json.allFunds.length > 100) {
                 const clean = json.allFunds.filter(f => !isBefasFund(f));
                 liveScannerAllFundsCache = clean;
+                try {
+                    localStorage.setItem(liveUniverseKey, JSON.stringify({ timestamp: Date.now(), date: json.date, allFunds: clean }));
+                } catch (e) {}
                 return clean;
             }
         }
     } catch (e) {
-        console.warn("Worker allFunds fetch failed:", e);
+        console.warn("Worker allFunds fetch failed, falling back to local snapshot:", e);
+    }
+
+    // 4. Fallback: local snapshot dataset (offline / worker unreachable resilience)
+    try {
+        const res = await fetch("tefas_all_funds.json?v=" + Date.now());
+        if (res.ok) {
+            const json = await res.json();
+            if (json && Array.isArray(json.funds) && json.funds.length > 100) {
+                const clean = json.funds.filter(f => !isBefasFund(f));
+                liveScannerAllFundsCache = clean;
+                return clean;
+            }
+        }
+    } catch (e) {
+        console.warn("Local tefas_all_funds.json fallback failed:", e);
     }
 
     if (liveScannerAllFundsCache && Array.isArray(liveScannerAllFundsCache) && liveScannerAllFundsCache.length > 0) {
