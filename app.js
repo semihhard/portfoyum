@@ -26,17 +26,32 @@ try {
     console.warn("BIST catalog cache load failed", e);
 }
 
-// --- Theme & Layout List ---
-const THEMES = [
-    "theme-oled-neon", 
-    "theme-emerald-wealth", 
-    "theme-bloomberg-amber", 
-    "theme-midnight-violet", 
-    "theme-titanium-light", 
-    "theme-pure-light",
-    "theme-neo-brutalism"
-];
+// --- Theme & Layout List (Unified Light & Dark Design System) ---
+const THEMES = ["theme-dark", "theme-light"];
 let currentThemeIndex = 0;
+
+function normalizeThemeName(themeClass) {
+    if (themeClass === "theme-light" || themeClass === "theme-pure-light") {
+        return "theme-light";
+    }
+    return "theme-dark";
+}
+
+function getThemeChartColors() {
+    const isLight = document.body.classList.contains("theme-light");
+    return {
+        isLight,
+        grid: isLight ? "rgba(15, 23, 42, 0.06)" : "rgba(255, 255, 255, 0.05)",
+        tick: isLight ? "#64748B" : "#94A3B8",
+        tickMuted: isLight ? "#64748B" : "#64748B",
+        tooltipBg: isLight ? "rgba(255, 255, 255, 0.98)" : "rgba(17, 20, 28, 0.96)",
+        tooltipTitle: isLight ? "#0F172A" : "#F4F6FA",
+        tooltipBody: isLight ? "#475569" : "#9AA4B8",
+        tooltipBorder: isLight ? "rgba(15, 23, 42, 0.1)" : "rgba(255, 255, 255, 0.12)",
+        accent: isLight ? "#2563EB" : "#3B82F6",
+        accentFill: isLight ? "rgba(37, 99, 235, 0.08)" : "rgba(59, 130, 246, 0.10)"
+    };
+}
 
 // --- State Object ---
 let appState = {
@@ -48,7 +63,7 @@ let appState = {
     privacyMode: false,
     activeCategory: "ALL",
     sortBy: "default",
-    theme: "theme-oled-neon",
+    theme: "theme-dark",
     layout: "layout-standard",
     fundLayout: "fund-layout-bento",
     pin: null,
@@ -103,34 +118,66 @@ function loadData() {
         saveData();
     }
     updateSortButtonUI();
-    applyTheme(appState.theme || "theme-oled-neon");
+    applyTheme(appState.theme || "theme-dark");
     applyLayout(appState.layout || "layout-standard");
     applyFundLayout(appState.fundLayout || "fund-layout-bento");
 }
 
 function applyTheme(themeClass) {
-    if (!THEMES.includes(themeClass)) themeClass = "theme-oled-neon";
-    THEMES.forEach(t => document.body.classList.remove(t));
-    document.body.classList.add(themeClass);
-    appState.theme = themeClass;
-    currentThemeIndex = THEMES.indexOf(themeClass);
+    const normalized = normalizeThemeName(themeClass);
+    const legacyClasses = [
+        "theme-oled-neon", "theme-emerald-wealth", "theme-bloomberg-amber",
+        "theme-midnight-violet", "theme-titanium-light", "theme-pure-light",
+        "theme-neo-brutalism", "theme-dark", "theme-light"
+    ];
+    legacyClasses.forEach(t => document.body.classList.remove(t));
+    document.body.classList.add(normalized);
+    document.documentElement.setAttribute("data-theme", normalized === "theme-light" ? "light" : "dark");
+
+    appState.theme = normalized;
+    currentThemeIndex = THEMES.indexOf(normalized);
     if (currentThemeIndex < 0) currentThemeIndex = 0;
-    
+
+    // Update quick theme mode toggle button icon
+    const quickBtn = document.getElementById("btnQuickThemeMode");
+    if (quickBtn) {
+        const isLight = normalized === "theme-light";
+        quickBtn.innerHTML = isLight
+            ? '<i class="fa-solid fa-moon"></i>'
+            : '<i class="fa-solid fa-sun"></i>';
+        quickBtn.title = isLight ? "Koyu Moda Geç" : "Açık Moda Geç";
+    }
+
     // Update theme card active state in Theme Studio modal
     document.querySelectorAll(".theme-option-card").forEach(el => {
-        if (el.getAttribute("data-theme") === themeClass) {
+        if (el.getAttribute("data-theme") === normalized) {
             el.classList.add("active");
         } else {
             el.classList.remove("active");
         }
     });
 
+    if (typeof Chart !== "undefined") {
+        const tc = getThemeChartColors();
+        Chart.defaults.color = tc.tick;
+        Chart.defaults.borderColor = tc.grid;
+    }
+
     saveData();
 }
 
 function selectTheme(themeClass) {
     applyTheme(themeClass);
+    if (typeof renderAnalyticsTab === "function" && document.getElementById("tab-analytics")?.classList.contains("active")) {
+        renderAnalyticsTab();
+    }
 }
+
+function toggleLightDarkMode() {
+    const next = appState.theme === "theme-light" ? "theme-dark" : "theme-light";
+    selectTheme(next);
+}
+window.toggleLightDarkMode = toggleLightDarkMode;
 
 function applyLayout(layoutClass) {
     const validLayouts = ["layout-standard", "layout-compact", "layout-grid", "layout-bento", "layout-terminal", "layout-minimal"];
@@ -208,7 +255,7 @@ function selectFundLayout(layoutClass) {
 }
 
 function openThemeStudioModal() {
-    applyTheme(appState.theme || "theme-oled-neon");
+    applyTheme(appState.theme || "theme-dark");
     applyLayout(appState.layout || "layout-standard");
     applyFundLayout(appState.fundLayout || "fund-layout-bento");
     const modal = document.getElementById("themeStudioModal");
@@ -652,9 +699,9 @@ function renderDashboard() {
     if (dashT2Sub) {
         if (t2Data.pendingItems.length > 0) {
             const nearestFormatted = formatSettlementDateDisplay(t2Data.nearestDate);
-            dashT2Sub.innerHTML = `<i class="fa-solid fa-clock-rotate-left" style="color: #38BDF8;"></i> En yakın valör: <strong style="color: #BAE6FD;">${nearestFormatted}</strong> (${t2Data.pendingItems.length} satış takasta)`;
+            dashT2Sub.innerHTML = `<i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-primary);"></i> En yakın valör: <strong style="color: var(--text-primary);">${nearestFormatted}</strong> (${t2Data.pendingItems.length} satış takasta)`;
         } else {
-            dashT2Sub.innerHTML = `<i class="fa-solid fa-shield-check" style="color: #10B981;"></i> Takasta bekleyen bakiye bulunmuyor`;
+            dashT2Sub.innerHTML = `<i class="fa-solid fa-shield-check" style="color: var(--positive);"></i> Takasta bekleyen bakiye bulunmuyor`;
         }
     }
 
@@ -1298,13 +1345,14 @@ function renderAnalyticsTab() {
         allocationChartInstance.destroy();
     }
 
+    const tc = getThemeChartColors();
     allocationChartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels: ['Hisseler', 'Fonlar', 'Döviz/Altın', 'Kripto'],
             datasets: [{
                 data: [categoryTotals.STOCK, categoryTotals.FUND, categoryTotals.FX, categoryTotals.CRYPTO],
-                backgroundColor: ['#00E5FF', '#D946EF', '#F59E0B', '#FF922B'],
+                backgroundColor: ['#3B82F6', '#8B5CF6', '#F59E0B', '#10B981'],
                 borderWidth: 0
             }]
         },
@@ -1314,7 +1362,7 @@ function renderAnalyticsTab() {
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { color: '#94A3B8', font: { family: 'Plus Jakarta Sans', weight: '700' } }
+                    labels: { color: tc.tick, font: { family: 'Inter, Plus Jakarta Sans, sans-serif', weight: '600' } }
                 }
             },
             cutout: '72%'
@@ -3799,6 +3847,8 @@ function renderFundCharts(data) {
     const prices = data.map(d => parseFloat(d.fiyat) || 0);
     const investors = data.map(d => parseInt(d.kisiSayisi) || 0);
 
+    const tc = getThemeChartColors();
+
     // Chart 1: Price & Investor Count Dual Axis
     const ctxPriceInv = document.getElementById("fundPriceInvestorChart")?.getContext("2d");
     if (ctxPriceInv) {
@@ -3811,13 +3861,13 @@ function renderFundCharts(data) {
                         label: "Fon Fiyatı (₺)",
                         data: prices,
                         yAxisID: "yPrice",
-                        borderColor: "#38BDF8",
-                        backgroundColor: "rgba(56, 189, 248, 0.08)",
+                        borderColor: tc.accent,
+                        backgroundColor: tc.accentFill,
                         borderWidth: isMobile ? 2 : 2.5,
                         pointRadius: isMobile ? 0 : (data.length > 40 ? 0 : 2),
                         pointHoverRadius: 6,
                         hitRadius: 10,
-                        pointBackgroundColor: "#38BDF8",
+                        pointBackgroundColor: tc.accent,
                         tension: 0.25,
                         fill: true
                     },
@@ -3825,13 +3875,13 @@ function renderFundCharts(data) {
                         label: "Yatırımcı Sayısı (Kişi)",
                         data: investors,
                         yAxisID: "yInvestors",
-                        borderColor: "#C084FC",
+                        borderColor: "#8B5CF6",
                         borderDash: [4, 4],
                         borderWidth: isMobile ? 1.8 : 2,
                         pointRadius: isMobile ? 0 : (data.length > 40 ? 0 : 2),
                         pointHoverRadius: 6,
                         hitRadius: 10,
-                        pointBackgroundColor: "#C084FC",
+                        pointBackgroundColor: "#8B5CF6",
                         tension: 0.25,
                         fill: false
                     }
@@ -3848,10 +3898,10 @@ function renderFundCharts(data) {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: "rgba(10, 15, 26, 0.95)",
-                        titleColor: "#FFFFFF",
-                        bodyColor: "#94A3B8",
-                        borderColor: "rgba(255, 255, 255, 0.15)",
+                        backgroundColor: tc.tooltipBg,
+                        titleColor: tc.tooltipTitle,
+                        bodyColor: tc.tooltipBody,
+                        borderColor: tc.tooltipBorder,
                         borderWidth: 1,
                         padding: 10,
                         callbacks: {
@@ -3867,10 +3917,10 @@ function renderFundCharts(data) {
                 },
                 scales: {
                     x: {
-                        grid: { color: "rgba(255, 255, 255, 0.04)" },
+                        grid: { color: tc.grid },
                         ticks: {
-                            color: "#64748B",
-                            font: { family: "Plus Jakarta Sans", size: isMobile ? 9 : 10 },
+                            color: tc.tickMuted,
+                            font: { family: "Inter, Plus Jakarta Sans, sans-serif", size: isMobile ? 9 : 10 },
                             maxTicksLimit: isMobile ? 5 : 9,
                             maxRotation: 0,
                             minRotation: 0,
@@ -3881,10 +3931,10 @@ function renderFundCharts(data) {
                         type: "linear",
                         display: true,
                         position: "left",
-                        grid: { color: "rgba(255, 255, 255, 0.05)" },
+                        grid: { color: tc.grid },
                         ticks: {
-                            color: "#38BDF8",
-                            font: { family: "Plus Jakarta Sans", size: isMobile ? 9 : 10 },
+                            color: tc.accent,
+                            font: { family: "Inter, Plus Jakarta Sans, sans-serif", size: isMobile ? 9 : 10 },
                             maxTicksLimit: isMobile ? 5 : 7,
                             callback: function(val) {
                                 if (val < 1) return `₺${val.toFixed(3)}`;
@@ -3903,8 +3953,8 @@ function renderFundCharts(data) {
                         position: "right",
                         grid: { drawOnChartArea: false },
                         ticks: {
-                            color: "#C084FC",
-                            font: { family: "Plus Jakarta Sans", size: isMobile ? 9 : 10 },
+                            color: "#8B5CF6",
+                            font: { family: "Inter, Plus Jakarta Sans, sans-serif", size: isMobile ? 9 : 10 },
                             maxTicksLimit: isMobile ? 5 : 7,
                             callback: function(val) {
                                 if (isMobile) {
@@ -3952,9 +4002,10 @@ function renderFundCharts(data) {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: "rgba(10, 15, 26, 0.95)",
-                        titleColor: "#FFFFFF",
-                        borderColor: "rgba(255, 255, 255, 0.15)",
+                        backgroundColor: tc.tooltipBg,
+                        titleColor: tc.tooltipTitle,
+                        bodyColor: tc.tooltipBody,
+                        borderColor: tc.tooltipBorder,
                         borderWidth: 1,
                         padding: 10,
                         callbacks: {
@@ -3984,8 +4035,8 @@ function renderFundCharts(data) {
                     x: {
                         grid: { display: false },
                         ticks: {
-                            color: "#64748B",
-                            font: { family: "Plus Jakarta Sans", size: isMobile ? 9 : 10 },
+                            color: tc.tickMuted,
+                            font: { family: "Inter, Plus Jakarta Sans, sans-serif", size: isMobile ? 9 : 10 },
                             maxTicksLimit: isMobile ? 5 : 9,
                             maxRotation: 0,
                             minRotation: 0,
@@ -3993,10 +4044,10 @@ function renderFundCharts(data) {
                         }
                     },
                     y: {
-                        grid: { color: "rgba(255, 255, 255, 0.05)" },
+                        grid: { color: tc.grid },
                         ticks: {
-                            color: "#94A3B8",
-                            font: { family: "Plus Jakarta Sans", size: isMobile ? 9 : 10 },
+                            color: tc.tick,
+                            font: { family: "Inter, Plus Jakarta Sans, sans-serif", size: isMobile ? 9 : 10 },
                             maxTicksLimit: isMobile ? 5 : 7,
                             callback: function(val) {
                                 return formatBillionOrMillion(val);

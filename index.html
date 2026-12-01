@@ -10,15 +10,14 @@
     <meta name="apple-mobile-web-app-title" content="Portfoyum">
     <!-- End iOS Tags -->
 
-    <title>Portföyüm - OLED Neon Cyber Fintech</title>
+    <title>Portföyüm — Kurumsal Portföy & TEFAS Terminali</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@500;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- FontAwesome icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
     <!-- Chart.js for analytics -->
-    <!-- Chart.js for Graphics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- ExcelJS for Modern Excel Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
@@ -27,30 +26,30 @@
     <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
     <!-- jsPDF for High-Resolution Multi-Page PDF Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=129">    <style>
+    <link rel="stylesheet" href="style.css?v=130">
+    <style>
         /* Refresh Button Loading Animation */
         .icon-btn.loading i {
             animation: spin 1s linear infinite;
-            color: #38BDF8;
-            filter: drop-shadow(0 0 8px rgba(56,189,248,0.8));
+            color: var(--accent-primary, #3B82F6);
         }
         @keyframes spin {
             100% { transform: rotate(360deg); }
         }
     </style>
 </head>
-<body class="theme-oled-neon">
-    <!-- Ambient Background Glow Orbs -->
+<body class="theme-dark">
+    <!-- Ambient Background Glow Orbs (Subtle Linear Wash) -->
     <div class="bg-orb orb-1"></div>
     <div class="bg-orb orb-2"></div>
     <div class="bg-orb orb-3"></div>
 
     <!-- Live Update Loading Overlay -->
-    <div id="liveUpdateOverlay" style="display: none; position: fixed; inset: 0; background: rgba(10,10,15,0.85); backdrop-filter: blur(10px); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
-        <i class="fa-solid fa-arrows-rotate fa-spin" style="font-size: 3.5rem; color: #38BDF8; margin-bottom: 20px; filter: drop-shadow(0 0 15px rgba(56,189,248,0.8));"></i>
-        <div style="color: #fff; font-size: 1.4rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 8px;">Piyasalar Senkronize Ediliyor</div>
-        <div style="color: var(--text-secondary); font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-bolt" style="color: #38BDF8;"></i> TradingView & Canlı Piyasa API
+    <div id="liveUpdateOverlay" class="live-update-overlay" style="display: none; position: fixed; inset: 0; background: var(--bg-overlay, rgba(9, 11, 16, 0.82)); backdrop-filter: blur(10px); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
+        <i class="fa-solid fa-arrows-rotate fa-spin" style="font-size: 2.75rem; color: var(--accent-primary, #3B82F6); margin-bottom: 18px;"></i>
+        <div style="color: var(--text-primary); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px;">Piyasalar Senkronize Ediliyor</div>
+        <div style="color: var(--text-secondary); font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-bolt" style="color: var(--accent-primary, #3B82F6);"></i> TradingView & Canlı Piyasa API
         </div>
     </div>
 
@@ -191,16 +190,16 @@
     <!-- Forgot PIN Confirmation Modal -->
     <div class="modal-overlay" id="modalForgotPinConfirm" style="display: none; align-items: center; justify-content: center; z-index: 10005;">
         <div class="forgot-pin-card">
-            <div style="width: 52px; height: 52px; border-radius: 16px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #EF4444; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 14px auto;">
+            <div style="width: 52px; height: 52px; border-radius: 16px; background: var(--neg-soft, rgba(239, 68, 68, 0.12)); border: 1px solid rgba(239, 68, 68, 0.28); color: var(--neg, #EF4444); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin: 0 auto 14px auto;">
                 <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
-            <h3 style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; margin-bottom: 8px;">PIN Kodunu Sıfırla</h3>
-            <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin-bottom: 20px;">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">PIN Kodunu Sıfırla</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
                 PIN kodunuzu sıfırlamak istediğinize emin misiniz? Güvenlik nedeniyle kilit kaldırılacak ve portföyünüze doğrudan erişebileceksiniz.
             </p>
             <div style="display: flex; gap: 10px;">
                 <button class="btn secondary" type="button" onclick="closeForgotPinModal()" style="flex: 1;">Vazgeç</button>
-                <button class="btn primary" type="button" onclick="confirmResetPin()" style="flex: 1.4; background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); border: none;">
+                <button class="btn primary" type="button" onclick="confirmResetPin()" style="flex: 1.4; background: var(--neg, #EF4444); color: #FFFFFF; border: none;">
                     <i class="fa-solid fa-check"></i> Sıfırla & Aç
                 </button>
             </div>
@@ -211,7 +210,7 @@
     <div class="modal-overlay" id="pinModal">
         <div class="modal-sheet ultra-glass-modal" style="max-width: 440px;">
             <div class="modal-header">
-                <h3><i class="fa-solid fa-shield-halved" style="color: #38BDF8;"></i> Güvenlik & PIN Merkezi</h3>
+                <h3><i class="fa-solid fa-shield-halved" style="color: var(--accent-primary);"></i> Güvenlik & PIN Merkezi</h3>
                 <button class="modal-close" onclick="closePinModal()">&times;</button>
             </div>
 
@@ -285,17 +284,17 @@
 
             <!-- Lock App Now Button (when PIN is active) -->
             <div id="pinActiveActions" style="display: none; margin-top: 12px;">
-                <button class="btn secondary" onclick="lockAppNow()" style="width: 100%; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38BDF8; font-weight: 700;">
+                <button class="btn secondary" onclick="lockAppNow()" style="width: 100%; background: var(--accent-soft); border-color: var(--accent-border, rgba(59,130,246,0.3)); color: var(--accent-primary); font-weight: 600;">
                     <i class="fa-solid fa-lock" style="margin-right: 6px;"></i> Uygulamayı Şimdi Kilitle
                 </button>
-                <button class="btn secondary" onclick="removePin()" style="width: 100%; margin-top: 8px; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #EF4444; font-weight: 600;" id="removePinBtn">
+                <button class="btn secondary" onclick="removePin()" style="width: 100%; margin-top: 8px; background: var(--neg-soft); border-color: rgba(239, 68, 68, 0.3); color: var(--neg); font-weight: 600;" id="removePinBtn">
                     <i class="fa-solid fa-trash-can" style="margin-right: 6px;"></i> PIN Kilidini Kaldır
                 </button>
             </div>
             
-            <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 18px 0;">
+            <hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 18px 0;">
             
-            <button class="btn secondary" id="btnToggleBiometric" style="width: 100%; background: linear-gradient(90deg, rgba(56,189,248,0.1) 0%, rgba(56,189,248,0.2) 100%); color: #38BDF8; border: 1px solid rgba(56,189,248,0.3); font-weight: 600;" onclick="toggleBiometric()">
+            <button class="btn secondary" id="btnToggleBiometric" style="width: 100%; background: var(--accent-soft); color: var(--accent-primary); border: 1px solid var(--accent-border, rgba(59,130,246,0.3)); font-weight: 600;" onclick="toggleBiometric()">
                 <i class="fa-solid fa-fingerprint" style="margin-right: 8px;"></i> Biyometrik Girişi Aktif Et
             </button>
         </div>
@@ -303,97 +302,37 @@
 
     <!-- Theme & Design Studio Modal -->
     <div class="modal-overlay" id="themeStudioModal">
-        <div class="modal-content ultra-glass-card" style="max-width: 440px;">
+        <div class="modal-content ultra-glass-card" style="max-width: 460px;">
             <div class="modal-header">
-                <h2><i class="fa-solid fa-wand-magic-sparkles" style="color: #38BDF8;"></i> Tasarım Stüdyosu</h2>
+                <h2><i class="fa-solid fa-sliders" style="color: var(--accent-primary);"></i> Görünüm & Düzen Stüdyosu</h2>
                 <button class="btn-close" onclick="closeThemeStudioModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="modal-body" style="display: flex; flex-direction: column; gap: 18px;">
-                <!-- Theme Palette Selector -->
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 20px;">
+                <!-- Theme Mode Selector (Unified Light & Dark) -->
                 <div>
-                    <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: block;">Renk & Atmosfer Teması</label>
-                    <div class="theme-grid-selector">
-                        <!-- Theme Card 1: OLED Neon -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-oled-neon')" data-theme="theme-oled-neon">
-                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #06090F, #0EA5E9);">
-                                <span class="swatch-dot" style="background: #10B981;"></span>
-                                <span class="swatch-dot" style="background: #0EA5E9;"></span>
-                            </div>
-                            <div class="theme-option-info">
-                                <strong>OLED Neon</strong>
-                                <small>Cyberpunk & Cam</small>
-                            </div>
-                        </div>
-
-                        <!-- Theme Card 2: Emerald Wealth -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-emerald-wealth')" data-theme="theme-emerald-wealth">
-                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #04100C, #059669);">
-                                <span class="swatch-dot" style="background: #F59E0B;"></span>
+                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; display: block;">Görünüm Modu</label>
+                    <div class="theme-grid-selector theme-grid-two">
+                        <!-- Mode 1: Kurumsal Koyu -->
+                        <div class="theme-option-card" onclick="selectTheme('theme-dark')" data-theme="theme-dark">
+                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #090B10, #161B26); border: 1px solid rgba(255,255,255,0.12);">
+                                <span class="swatch-dot" style="background: #3B82F6;"></span>
                                 <span class="swatch-dot" style="background: #10B981;"></span>
                             </div>
                             <div class="theme-option-info">
-                                <strong>Private Banking</strong>
-                                <small>Zümrüt & Altın</small>
+                                <strong>Kurumsal Koyu</strong>
+                                <small>Obsidian &amp; Cobalt</small>
                             </div>
                         </div>
 
-                        <!-- Theme Card 3: Bloomberg Terminal -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-bloomberg-amber')" data-theme="theme-bloomberg-amber">
-                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #0B0C0E, #D97706);">
-                                <span class="swatch-dot" style="background: #F59E0B;"></span>
-                                <span class="swatch-dot" style="background: #EF4444;"></span>
+                        <!-- Mode 2: Kurumsal Açık -->
+                        <div class="theme-option-card" onclick="selectTheme('theme-light')" data-theme="theme-light">
+                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #FFFFFF, #EEF2F7); border: 1px solid #CBD5E1;">
+                                <span class="swatch-dot" style="background: #2563EB;"></span>
+                                <span class="swatch-dot" style="background: #059669;"></span>
                             </div>
                             <div class="theme-option-info">
-                                <strong>Bloomberg Pro</strong>
-                                <small>Terminal Amber</small>
-                            </div>
-                        </div>
-
-                        <!-- Theme Card 4: Midnight Violet -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-midnight-violet')" data-theme="theme-midnight-violet">
-                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #090814, #7C3AED);">
-                                <span class="swatch-dot" style="background: #C084FC;"></span>
-                                <span class="swatch-dot" style="background: #38BDF8;"></span>
-                            </div>
-                            <div class="theme-option-info">
-                                <strong>Midnight Violet</strong>
-                                <small>Kozmik Mor</small>
-                            </div>
-                        </div>
-
-                        <!-- Theme Card 5: Titanium Slate -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-titanium-light')" data-theme="theme-titanium-light">
-                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #0F172A, #334155);">
-                                <span class="swatch-dot" style="background: #94A3B8;"></span>
-                                <span class="swatch-dot" style="background: #38BDF8;"></span>
-                            </div>
-                            <div class="theme-option-info">
-                                <strong>Titanium Slate</strong>
-                                <small>Apple Minimalist</small>
-                            </div>
-                        </div>
-
-                        <!-- Theme Card 6: Pure Clean Light -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-pure-light')" data-theme="theme-pure-light">
-                            <div class="theme-preview-swatch" style="background: linear-gradient(135deg, #F8FAFC, #CBD5E1);">
-                                <span class="swatch-dot" style="background: #0284C7;"></span>
-                                <span class="swatch-dot" style="background: #10B981;"></span>
-                            </div>
-                            <div class="theme-option-info">
-                                <strong>Apple Clean Light</strong>
-                                <small>Gündüz Modu</small>
-                            </div>
-                        </div>
-
-                        <!-- Theme Card 7: Neo-Brutalism -->
-                        <div class="theme-option-card" onclick="selectTheme('theme-neo-brutalism')" data-theme="theme-neo-brutalism">
-                            <div class="theme-preview-swatch" style="background: #FFE600; border: 2px solid #000000; box-shadow: 2px 2px 0px #000000;">
-                                <span class="swatch-dot" style="background: #000000;"></span>
-                                <span class="swatch-dot" style="background: #25F496; border: 1px solid #000;"></span>
-                            </div>
-                            <div class="theme-option-info">
-                                <strong>Neo-Brutalism</strong>
-                                <small>Pop Fintech & 3D</small>
+                                <strong>Kurumsal Açık</strong>
+                                <small>Porcelain &amp; Slate</small>
                             </div>
                         </div>
                     </div>
@@ -490,15 +429,18 @@
                         <button class="icon-btn" onclick="openPinModal()" title="Şifre (PIN) Ayarları">
                             <i class="fa-solid fa-lock"></i>
                         </button>
-                        <!-- Theme Toggle Button -->
-                        <button class="icon-btn theme-switcher" id="btnThemeToggle" title="Temayı Değiştir">
-                            <i class="fa-solid fa-palette"></i>
+                        <button class="icon-btn" onclick="toggleLightDarkMode()" id="btnQuickThemeMode" title="Açık / Koyu Mod">
+                            <i class="fa-solid fa-sun"></i>
+                        </button>
+                        <!-- Layout & Appearance Studio Button -->
+                        <button class="icon-btn theme-switcher" id="btnThemeToggle" title="Görünüm & Düzen Stüdyosu">
+                            <i class="fa-solid fa-sliders"></i>
                         </button>
                         <button class="icon-btn" id="btnRefreshPrices" title="Fiyatları Güncelle">
                             <i class="fa-solid fa-arrows-rotate"></i>
                         </button>
                         <button class="icon-btn" onclick="openFundAnalysisTab('TI1')" title="TEFAS Fon Analiz Laboratuvarı">
-                            <i class="fa-solid fa-vault" style="color: #38BDF8;"></i>
+                            <i class="fa-solid fa-vault" style="color: var(--accent-primary);"></i>
                         </button>
                         <button class="icon-btn primary neon-glow" id="btnQuickAdd" title="Varlık / Alım Ekle">
                             <i class="fa-solid fa-plus"></i>
@@ -527,13 +469,13 @@
 
                     <div class="hero-stats-grid">
                         <div class="stat-item">
-                            <span class="stat-label"><i class="fa-solid fa-calendar-day" style="color: #38BDF8;"></i> Bugün</span>
+                            <span class="stat-label"><i class="fa-solid fa-calendar-day" style="color: var(--accent-primary);"></i> Bugün</span>
                             <div class="stat-value" id="dailyPL">
                                 <span class="pl-badge neut">₺0,00 (%0,00)</span>
                             </div>
                         </div>
                         <div class="stat-item">
-                            <span class="stat-label"><i class="fa-solid fa-chart-line" style="color: #10B981;"></i> Toplam Getiri</span>
+                            <span class="stat-label"><i class="fa-solid fa-chart-line" style="color: var(--positive);"></i> Toplam Getiri</span>
                             <div class="stat-value" id="totalPL">
                                 <span class="pl-badge neut">₺0,00 (%0,00)</span>
                             </div>
@@ -552,8 +494,8 @@
                         </div>
                         <div class="mini-stat-divider"></div>
                         <div class="mini-stat t2-stat-clickable" onclick="openT2Modal()" style="cursor: pointer;" title="T+2 Valör Detayları">
-                            <span class="lbl" style="display: flex; align-items: center; gap: 4px; color: #38BDF8;"><i class="fa-solid fa-clock-rotate-left"></i> T+2 Valör</span>
-                            <strong id="heroT2Pending" style="color: #38BDF8;">₺0,00</strong>
+                            <span class="lbl" style="display: flex; align-items: center; gap: 4px; color: var(--accent-primary);"><i class="fa-solid fa-clock-rotate-left"></i> T+2 Valör</span>
+                            <strong id="heroT2Pending" style="color: var(--accent-primary);">₺0,00</strong>
                         </div>
                     </div>
                 </div>
@@ -632,8 +574,8 @@
                                 <strong id="bentoRealizedPL" class="txt-neon-green">₺0,00</strong>
                             </div>
                             <div class="bento-mini-chip bento-t2-chip" onclick="openT2Modal()" style="cursor: pointer;" title="T+2 Valör Detayları">
-                                <span class="bento-chip-lbl"><i class="fa-solid fa-clock-rotate-left" style="color: #38BDF8;"></i> T+2 Valör:</span>
-                                <strong id="bentoT2Pending" style="color: #38BDF8;">₺0,00</strong>
+                                <span class="bento-chip-lbl"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-primary);"></i> T+2 Valör:</span>
+                                <strong id="bentoT2Pending" style="color: var(--accent-primary);">₺0,00</strong>
                             </div>
                         </div>
                     </div>
@@ -895,12 +837,12 @@
                         <p style="color:var(--text-secondary); font-size: 0.85rem; margin-bottom: 15px;">Portföyünüzü ve satış geçmişinizi renklendirilmiş, otomatik hesaplamalı ve özel tasarımlı gerçek bir Excel dosyası olarak indirebilir veya daha önce indirdiğiniz dosyayı yükleyerek verilerinizi geri getirebilirsiniz.</p>
                         
                         <div style="display: flex; gap: 10px;">
-                            <button class="btn-primary neon-glow" onclick="exportToExcel()" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #10B981, #059669);">
+                            <button class="btn-primary neon-glow" onclick="exportToExcel()" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--positive); color: #FFFFFF;">
                                 <i class="fa-solid fa-download"></i> İndir
                             </button>
                             
                             <input type="file" id="excelUploadInput" accept=".xlsx" style="display: none;" onchange="importFromExcel(event)">
-                            <button class="btn-primary" onclick="document.getElementById('excelUploadInput').click()" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);">
+                            <button class="btn-primary" onclick="document.getElementById('excelUploadInput').click()" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-default);">
                                 <i class="fa-solid fa-upload"></i> Geri Yükle
                             </button>
                         </div>
@@ -2174,16 +2116,16 @@
                     <strong id="estimatedRealizedPL" class="neut">₺0,00</strong>
                 </div>
 
-                <div class="t2-preview-box" id="sellT2PreviewBox" style="margin-bottom: 16px; background: rgba(56,189,248,0.07); border: 1px solid rgba(56,189,248,0.22); border-radius: 14px; padding: 10px 14px;">
+                <div class="t2-preview-box" id="sellT2PreviewBox" style="margin-bottom: 16px; background: var(--accent-soft); border: 1px solid var(--accent-border, rgba(59,130,246,0.22)); border-radius: 12px; padding: 10px 14px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;">
                         <span style="color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-clock-rotate-left" style="color: #38BDF8;"></i> Takas / Valör Süresi:
+                            <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-primary);"></i> Takas / Valör Süresi:
                         </span>
-                        <span class="t2-preview-badge" style="background: rgba(56,189,248,0.2); color: #38BDF8; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 0.8rem;">T+2 İş Günü</span>
+                        <span class="t2-preview-badge" style="background: var(--accent-soft); color: var(--accent-primary); font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 0.8rem;">T+2 İş Günü</span>
                     </div>
                     <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem;">
                         <span style="color: var(--text-muted);">Tahmini Hesaba Geçiş:</span>
-                        <strong id="sellT2EstimatedDate" style="color: #F8FAFC;">Hesaplanıyor...</strong>
+                        <strong id="sellT2EstimatedDate" style="color: var(--text-primary);">Hesaplanıyor...</strong>
                     </div>
                 </div>
 
@@ -2493,21 +2435,21 @@
                 <button class="modal-close" id="btnCloseKapDetailModal">&times;</button>
             </div>
             <div class="detail-body">
-                <div style="background: rgba(30, 30, 45, 0.4); border: 1px solid rgba(255,255,255,0.05); padding: 20px; border-radius: 16px;">
+                <div style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 20px; border-radius: 16px;">
                     <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 15px;">
                         <div id="kapDetailIcon" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;"></div>
                         <div>
-                            <div id="kapDetailSymbol" style="font-weight: 800; font-size: 1.1rem; color: #fff;"></div>
+                            <div id="kapDetailSymbol" style="font-weight: 800; font-size: 1.1rem; color: var(--text-primary);"></div>
                             <div id="kapDetailCompany" style="font-size: 0.8rem; color: var(--text-secondary);"></div>
                         </div>
                     </div>
                     
-                    <h4 id="kapDetailTitle" style="color: #fff; font-size: 1.1rem; line-height: 1.4; margin-bottom: 15px; font-weight: 600;"></h4>
+                    <h4 id="kapDetailTitle" style="color: var(--text-primary); font-size: 1.08rem; line-height: 1.4; margin-bottom: 15px; font-weight: 600;"></h4>
                     
-                    <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; font-size: 0.9rem; color: rgba(255,255,255,0.85); line-height: 1.6; border-left: 3px solid var(--primary-color);" id="kapDetailContent">
+                    <div style="background: var(--bg-card); padding: 15px; border-radius: 10px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; border-left: 3px solid var(--accent-primary);" id="kapDetailContent">
                     </div>
                     
-                    <div style="margin-top: 20px; font-size: 0.75rem; color: #64748b; text-align: right;" id="kapDetailDate"></div>
+                    <div style="margin-top: 20px; font-size: 0.75rem; color: var(--text-muted); text-align: right;" id="kapDetailDate"></div>
                 </div>
             </div>
         </div>
