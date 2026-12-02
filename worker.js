@@ -862,21 +862,34 @@ export default {
           }
         }
 
-        let merged = [];
-        let resolvedKind = kind;
-        const chunkResults = await Promise.all(chunks.map(c => fetchChunk(c.start, c.end, kind)));
-        for (const chunkData of chunkResults) {
-          if (chunkData && chunkData.length > 0) merged.push(...chunkData);
+        async function fetchChunkWithRetry(st, en, fonKind) {
+          const rows = await fetchChunk(st, en, fonKind);
+          if (rows && rows.length > 0) return rows;
+          return await fetchChunk(st, en, fonKind);
         }
+
+        async function runChunkBatches(list, fonKind) {
+          const out = [];
+          const batchSize = 3;
+          for (let i = 0; i < list.length; i += batchSize) {
+            const batch = list.slice(i, i + batchSize);
+            const batchRes = await Promise.all(batch.map(c => fetchChunkWithRetry(c.start, c.end, fonKind)));
+            for (const chunkData of batchRes) {
+              if (chunkData && chunkData.length > 0) out.push(...chunkData);
+            }
+          }
+          return out;
+        }
+
+        let resolvedKind = kind;
+        let merged = await runChunkBatches(chunks, kind);
 
         // Auto-retry with EMK if YAT returned empty (pension / emeklilik funds), staying under 50 subrequests
         if (merged.length === 0 && kind === "YAT") {
-          const emkResults = await Promise.all(chunks.slice(0, 14).map(c => fetchChunk(c.start, c.end, "EMK")));
-          for (const chunkData of emkResults) {
-            if (chunkData && chunkData.length > 0) {
-              merged.push(...chunkData);
-              resolvedKind = "EMK";
-            }
+          const emkMerged = await runChunkBatches(chunks.slice(0, 10), "EMK");
+          if (emkMerged.length > 0) {
+            merged = emkMerged;
+            resolvedKind = "EMK";
           }
         }
 
@@ -902,7 +915,7 @@ export default {
           headers: {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": "*",
-            "Cache-Control": "public, max-age=1800",
+            "Cache-Control": sorted.length > 0 ? "public, max-age=1800" : "no-store",
           },
         });
       }
